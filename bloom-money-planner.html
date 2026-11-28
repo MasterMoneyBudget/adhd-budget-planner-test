@@ -248,7 +248,6 @@ main.content{flex:1;min-width:0;padding:34px 40px 80px;max-width:980px;}
   aspect-ratio:1/0.85;border-radius:10px;border:1px solid var(--line);background:var(--surface);
   padding:6px;display:flex;flex-direction:column;justify-content:space-between;position:relative;
   font-size:12.5px;font-weight:700;color:var(--ink);
-  min-width:0; overflow:hidden; /* a day with lots of dots shouldn't be able to force the whole grid wider than its card */
 }
 .cal-day.pad{background:transparent;border:none;}
 .cal-day:hover{background:var(--surface-alt);cursor:pointer;}
@@ -295,7 +294,7 @@ textarea.notes:focus, input:focus, select:focus{outline:2px solid var(--primary)
   font-size:14px;background:var(--surface);color:var(--ink);
 }
 .field-row{display:flex;gap:10px;}
-.field-row .field{flex:1;min-width:0;}
+.field-row .field{flex:1;}
 
 .modal-overlay{
   position:fixed;inset:0;background:rgba(62,42,49,0.35);display:none;
@@ -1020,15 +1019,15 @@ function setIncomeBudget(mi, val){
    your data stays protected by the Row Level Security policies from setup.sql.
    Leave these as-is if you're not using Supabase — the planner falls back to
    on-device storage automatically. */
-const SUPABASE_URL = 'https://kocgjiucuhwqkpukoipy.supabase.co';        // e.g. https://xxxxxxxxxxxx.supabase.co
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtvY2dqaXVjdWh3cWtwdWtvaXB5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0Mzk2ODYsImV4cCI6MjEwNTAxNTY4Nn0.yMrnbaLuUYuW389oRLCzCfLNsCx3RaCUjcAHXZlcc-w';
+const SUPABASE_URL = 'https://ohdnhkbykqnlxgohkmyw.supabase.co';        // e.g. https://xxxxxxxxxxxx.supabase.co
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9oZG5oa2J5a3FubHhnb2hrbXl3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA3MTE1MTIsImV4cCI6MjEwNjI4NzUxMn0.1XjexMZ0vljotvwKvxCtcwoAK5vQa8pbvKiPrB0GVcI';
 const LOGIN_URL = 'index.html';
 
 const supabaseConfigured = SUPABASE_URL.indexOf('YOUR_SUPABASE_URL')===-1 && SUPABASE_ANON_KEY.indexOf('YOUR_SUPABASE_ANON_KEY')===-1;
 
 /* Must match index.html's storage adapter exactly, so the planner reads the
    session token from wherever the login page actually wrote it. */
-const TRUST_KEY = 'bloomTrustDevice';
+const TRUST_KEY = 'bloomTestTrustDevice';
 function isTrustedDevice(){
   try{ return localStorage.getItem(TRUST_KEY) !== 'false'; }catch(e){ return true; }
 }
@@ -1193,7 +1192,7 @@ function finishWrite(obj, merged){
    3. Either way, every write is also mirrored to this browser's localStorage, so if you
       open the file directly with no sign-in at all, your entries still survive closing
       and reopening the browser on that device. */
-const LOCAL_PREFIX = 'bloomLocal_';
+const LOCAL_PREFIX = 'bloomTestLocal_';
 const LOCAL_OWNER_KEY = LOCAL_PREFIX+'bloomData_owner'; // which account this device's copy belongs to
 function hasRemoteStorage(){
   return typeof window!=='undefined' && window.storage && typeof window.storage.get==='function';
