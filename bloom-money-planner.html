@@ -4230,6 +4230,53 @@ document.addEventListener('visibilitychange', ()=>{
 window.addEventListener('focus', ()=>checkForNewerVersion());
 setInterval(()=>checkForNewerVersion(), 20000);
 
+/* ---- Picking up a new version of the planner itself ----
+   When a new version of this page is uploaded, an open planner notices
+   (it asks the server for the page's fingerprint: tiny, no download) and
+   reloads itself, so nobody has to refresh by hand. It only reloads once
+   every change has reached the account, never while a form is open or
+   someone is typing: straight away if they're just coming back to the
+   planner, otherwise after a minute without any activity. */
+let pageFingerprint = null;
+let newVersionWaiting = false;
+let lastActivity = Date.now();
+['pointerdown','keydown','wheel','touchstart'].forEach(ev=>document.addEventListener(ev, ()=>{ lastActivity = Date.now(); }, {passive:true}));
+async function fetchPageFingerprint(){
+  try{
+    const r = await fetch(location.pathname, {method:'HEAD', cache:'no-store'});
+    if(!r.ok) return null;
+    return r.headers.get('etag') || r.headers.get('last-modified') || null;
+  }catch(e){ return null; }
+}
+function safeToReload(){
+  if(!loadOk) return false;
+  if(pendingSaveValue!==null || queuedWrite || writerRunning) return false;   // a change is still on its way
+  if(syncHalted) return false;                                                // a banner is waiting on the person
+  if(overlay.classList.contains('open')) return false;                        // a form is open
+  const ae = document.activeElement;
+  if(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return false;        // someone's typing
+  return true;
+}
+async function checkForNewPlannerVersion(justCameBack){
+  if(!pageFingerprint) return;
+  if(!newVersionWaiting){
+    const fp = await fetchPageFingerprint();
+    if(fp && fp!==pageFingerprint) newVersionWaiting = true;
+  }
+  if(!newVersionWaiting) return;
+  const idle = Date.now()-lastActivity > 60000;
+  if(!justCameBack && !idle) return;
+  // Let any change that's still being sent finish first, then reload, as long
+  // as the person hasn't started doing something in the meantime.
+  const activityBefore = lastActivity;
+  await flushSave();
+  if(lastActivity===activityBefore && safeToReload()) location.reload();
+}
+fetchPageFingerprint().then(fp=>{ pageFingerprint = fp; });
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') checkForNewPlannerVersion(true); });
+setInterval(()=>checkForNewPlannerVersion(false), 10*60*1000);   // look for a new version every 10 minutes
+setInterval(()=>{ if(newVersionWaiting) checkForNewPlannerVersion(false); }, 15000); // once found, reload at the next quiet moment
+
 /* ============ SYNC BANNER ============
    One banner at the top for anything that stops a save, with a clear way out. */
 function showSyncBanner(kind){
