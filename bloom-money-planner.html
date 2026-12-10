@@ -2447,7 +2447,8 @@ function removeMonthEntriesForEvent(eventId){
    date and running one year forward. */
 const RECURRENCE_LABELS = {
   none:'', daily:'repeats daily', weekly:'repeats weekly', biweekly:'repeats every 2 weeks',
-  semimonthly:'repeats twice a month', monthly:'repeats every month'
+  semimonthly:'repeats twice a month', monthly:'repeats every month',
+  quarterly:'repeats every 3 months', yearly:'repeats every year'
 };
 function dateKeyFromDate(d){ return dateKey(d.getFullYear(), d.getMonth(), d.getDate()); }
 function generateRecurrenceDates(startKey, pattern){
@@ -2460,7 +2461,11 @@ function generateRecurrenceDates(startKey, pattern){
   const todayKey = todayKeyStr();
   const today = new Date(todayKey+'T00:00:00');
   const anchor = start > today ? start : today;
-  const endBoundary = new Date(anchor); endBoundary.setFullYear(endBoundary.getFullYear()+1);
+  // Yearly repeats look 5 years ahead (one year would only show a single date).
+  const years = pattern==='yearly' ? 5 : 1;
+  // Same month/day N years on; a Feb 29 anchor lands on Feb 28 rather than rolling into March.
+  const endY = anchor.getFullYear()+years, endM = anchor.getMonth();
+  const endBoundary = new Date(endY, endM, Math.min(anchor.getDate(), new Date(endY, endM+1, 0).getDate()));
   return generateRawRecurrenceDates(start, pattern, endBoundary).filter(k=>k>=todayKey);
 }
 function generateRawRecurrenceDates(start, pattern, endBoundary){
@@ -2474,11 +2479,12 @@ function generateRawRecurrenceDates(start, pattern, endBoundary){
   } else if(pattern==='biweekly'){
     let cur = new Date(start);
     while(cur < endBoundary){ keys.push(dateKeyFromDate(cur)); cur.setDate(cur.getDate()+14); }
-  } else if(pattern==='semimonthly' || pattern==='monthly'){
+  } else if(pattern==='semimonthly' || pattern==='monthly' || pattern==='quarterly' || pattern==='yearly'){
     // Step month by month from the 1st, then clamp the day — stepping the
     // date itself (e.g. Jan 31 + 1 month) would roll into March and skip February.
     const day = start.getDate();
-    for(let m=0; ; m++){
+    const step = pattern==='quarterly' ? 3 : pattern==='yearly' ? 12 : 1;
+    for(let m=0; ; m+=step){
       const y = start.getFullYear(), mo = start.getMonth()+m;
       const daysInMonth = new Date(y, mo+1, 0).getDate();
       const cur = new Date(y, mo, Math.min(day, daysInMonth));
@@ -2559,6 +2565,8 @@ function openDayModal(key){
         <option value="biweekly">Biweekly (every 2 weeks)</option>
         <option value="semimonthly">Semimonthly (twice a month)</option>
         <option value="monthly">Monthly</option>
+        <option value="quarterly">Quarterly (every 3 months)</option>
+        <option value="yearly">Yearly</option>
       </select>
       <div style="font-size:11.5px;color:var(--ink-soft);font-weight:700;margin-top:6px;line-height:1.45;">
         ${key < todayKeyStr() ? 'This date has passed, so a repeat starts from today on the same schedule. Past dates are left alone. ' : ''}Paychecks count toward the month right away. Amounts sent to an envelope, debt or fund only count once their date arrives, or sooner if you tick them as paid.
